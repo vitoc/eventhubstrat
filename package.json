@@ -5,12 +5,15 @@
   "scripts": {
     "send": "node eventstream.js",
     "receive": "node receive.js",
+    "rrstream": "node rrstream.js",
     "test": "node --test"
   },
   "engines": {
     "node": ">=20.12.0"
   },
   "dependencies": {
-    "@azure/event-hubs": "^6.0.4"
+    "@azure/event-hubs": "^6.0.4",
+    "playwright": "^1.64.1",
+    "runningroot.js": "https://codeload.github.com/vitoc/runningroot.js/tar.gz/da5cb30dec845bca101858173756f20afdb72903"
   }
 }

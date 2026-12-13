@@ -34,3 +34,55 @@ checkpointed can replay events; processing should be idempotent.
 
 No Azure Storage account or Blob SDK is required. Checkpoint files are ignored
 by Git. Run offline tests with `npm test`.
+
+## Stream Running Root gameplay
+
+Run `npm install`, then `npm run rrstream` (or `node rrstream.js`).
+Microsoft Edge must be installed. The streamer opens a visible Edge window at
+<https://runningroot.com>; play using the game's controls. This is a telemetry
+streamer, not an automated playing strategy.
+
+The streamer uses the [runningroot.js](https://github.com/vitoc/runningroot.js)
+Playwright perception helper, pinned to a specific revision. Listeners attach
+before navigation so startup events are captured. It uses the same
+`EVENTHUB_CONNECTION_STRING` and `EVENTHUB_NAME` in `.env` as the producer;
+the SAS policy must grant Send permission. No additional settings are required.
+
+Each Event Hubs message body has this shape:
+
+```json
+{
+  "source": "runningroot",
+  "sessionId": "unique-id-per-run",
+  "sequence": 0,
+  "timestamp": "2026-12-13T05:10:00.000Z",
+  "type": "perception",
+  "data": {
+    "facing": "right",
+    "line_of_sight": { "x": 1, "y": 0 },
+    "targets": [],
+    "level": 1,
+    "status": "playing",
+    "completed": false,
+    "entities": {}
+  }
+}
+```
+
+- `game_event`: the original JSON object or array emitted by the game console,
+  including events the perception helper does not recognize.
+- `perception`: the helper's accumulated snapshot, including the avatar's line
+  of sight, facing, targets, entities, and completion state. These are JSON
+  observations, not screenshots or video. Unreported fields can be `null`;
+  unchanged fields retain previous observations.
+
+Non-JSON console output and JSON primitives are not sent. One game update
+normally produces both a raw event and a perception snapshot. Events are batched
+and sent in order using the session ID as the partition key. The queue is capped
+at 1,000 pending messages; overflow, oversized events, and send failures stop the
+stream with an explicit error rather than silently dropping data. Queued data is
+in memory only, so failures or forced termination can lose unsent messages.
+
+Closing the browser, pressing Ctrl+C, or completing level 1 stops collection,
+flushes pending events, and closes the producer. This streamer does not record
+video or traces.
