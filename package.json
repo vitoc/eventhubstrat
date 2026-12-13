@@ -1,0 +1,16 @@
+{
+  "name": "eventhubstrat",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "send": "node eventstream.js",
+    "receive": "node receive.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20.12.0"
+  },
+  "dependencies": {
+    "@azure/event-hubs": "^6.0.4"
+  }
+}
